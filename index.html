@@ -2046,8 +2046,10 @@
         r.innerHTML =
           '<div class="flex justify-between font-black text-slate-800"><span>' + st.name + '</span><span class="text-fg-green">天空 ' + st.sky + '/10（遮蔽 ' + ((10 - st.sky) * 10) + '%）</span></div>' +
           '<input type="range" min="0" max="10" value="' + st.sky + '" class="js-sky-slider w-full accent-fg-green cursor-pointer" />' +
-          '<div class="grid grid-cols-2 gap-1.5"><input type="text" value="' + st.overhead + '" class="px-2 py-1 rounded border border-slate-200 bg-white" /><input type="text" value="' + st.underfoot + '" class="px-2 py-1 rounded border border-slate-200 bg-white" /></div>';
+          '<div class="grid grid-cols-2 gap-1.5"><input type="text" value="' + st.overhead + '" class="js-overhead px-2 py-1 rounded border border-slate-200 bg-white" /><input type="text" value="' + st.underfoot + '" class="js-underfoot px-2 py-1 rounded border border-slate-200 bg-white" /></div>';
         r.querySelector('.js-sky-slider').addEventListener('input', function() { st.sky = parseInt(this.value, 10); renderStationsWorksheet(); });
+        r.querySelector('.js-overhead').addEventListener('input', function() { st.overhead = this.value; });
+        r.querySelector('.js-underfoot').addEventListener('input', function() { st.underfoot = this.value; });
         w.appendChild(r);
       });
     }
@@ -2062,6 +2064,61 @@
       updateGlobalProgress(); renderPlantCards();
       reportLearning('plant', 'all', '載入範例（12 種植物全部打勾）', 'demo_fill');
     });
+
+    // 按下［成果證書］時，已登入的學員把實地觀察單交給平台存進資料庫
+    function reportWorksheet(name, date) {
+      if (!platformStudentLoggedIn || window.parent === window) return;
+      try {
+        window.parent.postMessage({
+          type: 'sdgs-forest-observer:worksheet',
+          worksheet: {
+            student_name: name,
+            observe_date: date,
+            station_group: isGroupOneOrder ? '第一組 (0→4)' : '第二組 (4→0)',
+            stations: stationsData.map(function(st) {
+              return { id: st.id, name: st.name, sky: st.sky, overhead: st.overhead || '', underfoot: st.underfoot || '' };
+            }),
+            obs_seen: document.getElementById('obs-level-1').value.trim(),
+            obs_related: document.getElementById('obs-level-2').value.trim(),
+            obs_me: document.getElementById('obs-level-3').value.trim(),
+            snapshot: learningSnapshot()
+          }
+        }, '*');
+      } catch (e) {}
+    }
+    function showSaveNotice(ok, message) {
+      var box = document.getElementById('worksheet-save-notice');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'worksheet-save-notice';
+        box.setAttribute('role', 'status');
+        box.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:80;max-width:320px;padding:10px 14px;border-radius:14px;font-size:13px;font-weight:700;box-shadow:0 10px 30px -10px rgba(15,65,38,.45);transition:opacity .3s';
+        document.body.appendChild(box);
+      }
+      box.style.background = ok ? '#147A42' : '#be123c';
+      box.style.color = '#fff';
+      box.textContent = (ok ? '✅ ' : '⚠️ ') + message;
+      box.style.opacity = '1';
+      clearTimeout(box._timer);
+      box._timer = setTimeout(function() { box.style.opacity = '0'; }, 3500);
+    }
+    function restoreWorksheet(ws) {
+      if (!ws) return;
+      var dateEl = document.getElementById('ws-date');
+      var obs = ['obs-level-1', 'obs-level-2', 'obs-level-3'].map(function(id) { return document.getElementById(id); });
+      if (dateEl.value || obs.some(function(el) { return el.value.trim(); })) return;  // 已經開始填寫就不覆蓋
+      dateEl.value = ws.observe_date || '';
+      obs[0].value = ws.obs_seen || ''; obs[1].value = ws.obs_related || ''; obs[2].value = ws.obs_me || '';
+      (ws.stations || []).forEach(function(saved) {
+        var st = stationsData.filter(function(x) { return x.id === saved.id; })[0];
+        if (!st) return;
+        st.sky = Math.max(0, Math.min(10, Number(saved.sky) || 0));
+        st.overhead = saved.overhead || st.overhead;
+        st.underfoot = saved.underfoot || st.underfoot;
+      });
+      if (ws.station_group && ws.station_group.indexOf('第二組') === 0) document.getElementById('btn-group-2').click();
+      else renderStationsWorksheet();
+    }
 
     function openSummaryCertificateModal(requireFields) {
       var nameEl = document.getElementById('ws-student-name');
@@ -2084,6 +2141,7 @@
       nameEl.style.borderColor = '#e2e8f0';
       dateEl.style.borderColor = '#e2e8f0';
       playSound('success');
+      reportWorksheet(name, date);
       var pc = Object.keys(checkedPlants).filter(function(k) { return checkedPlants[k]; }).length;
       var totalP = plantCardsData.length;
       var qc = Object.keys(quizAnswered).length;
@@ -2166,6 +2224,15 @@
         nameInput.style.borderColor = '#e2e8f0';
       }
       if (data.progress) restoreLearningProgress(data.progress);
+      if (data.worksheet) {
+        if (document.readyState === 'complete') restoreWorksheet(data.worksheet);
+        else window.addEventListener('load', function() { setTimeout(function() { restoreWorksheet(data.worksheet); }, 0); });
+      }
+    });
+    window.addEventListener('message', function (event) {
+      if (!/^https:\/\/sdgs-action-platform[\w-]*\.vercel\.app$/.test(event.origin)) return;
+      var data = event.data || {};
+      if (data.type === 'sdgs-platform:worksheet-saved') showSaveNotice(!!data.ok, data.message || (data.ok ? '實地觀察單已儲存' : '實地觀察單儲存失敗'));
     });
     if (window.parent !== window) {
       window.parent.postMessage({ type: 'sdgs-forest-observer:ready' }, '*');
