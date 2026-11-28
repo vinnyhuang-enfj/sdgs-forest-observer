@@ -53,6 +53,27 @@
       overflow-x: hidden;
     }
 
+    /* 彈出視窗：高度不超過畫面，內容超出時以捲軸捲動 */
+    .lightbox-dialog {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      overflow: hidden;
+    }
+    .lightbox-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 1.75rem 1.5rem 1.5rem;
+      scrollbar-width: thin;
+      scrollbar-color: #9cc9b0 transparent;
+    }
+    @media (min-width: 640px) { .lightbox-body { padding: 2rem 2.25rem 2rem; } }
+    .lightbox-body::-webkit-scrollbar { width: 8px; }
+    .lightbox-body::-webkit-scrollbar-thumb { background: #9cc9b0; border-radius: 8px; }
+
     .panel-card {
       background: #FFFFFF;
       border: 1px solid #E3ECE7;
@@ -865,9 +886,9 @@
        3. 全域燈箱元件 (Lightbox Modal) — 嚴格使用 style.display 控制
        ========================================================================== -->
   <div id="global-lightbox" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto" style="display: none;">
-    <div id="lightbox-dialog" class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-emerald-100 relative my-8 animate-fade-in">
-      <button type="button" id="btn-close-lightbox" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 font-black flex items-center justify-center transition">✕</button>
-      <div id="lightbox-content-body"></div>
+    <div id="lightbox-dialog" role="dialog" aria-modal="true" class="lightbox-dialog bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-emerald-100 relative animate-fade-in">
+      <button type="button" id="btn-close-lightbox" aria-label="關閉" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 font-black flex items-center justify-center transition">✕</button>
+      <div id="lightbox-content-body" class="lightbox-body"></div>
     </div>
   </div>
 
@@ -1084,11 +1105,13 @@
       playSound('click');
       var dlg = document.getElementById('lightbox-dialog');
       if (dlg) {
+        // 視窗高度不超過畫面，寬度加寬；內容超出時在視窗內捲動
         dlg.className = isWide
-          ? 'bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-8 shadow-2xl border border-emerald-200 relative my-6 animate-fade-in'
-          : 'bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-emerald-100 relative my-8 animate-fade-in';
+          ? 'lightbox-dialog bg-white rounded-3xl max-w-5xl w-full shadow-2xl border border-emerald-200 relative animate-fade-in'
+          : 'lightbox-dialog bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-emerald-100 relative animate-fade-in';
       }
       lightboxBody.innerHTML = html;
+      lightboxBody.scrollTop = 0;
       lightboxEl.style.display = 'flex';
     }
     function closeLightbox() {
