@@ -960,6 +960,49 @@
     var checkedPlants = {};
     var matchedSdgCount = 0;
     var quizAnswered = {};
+
+    // 學員從佛光永續學院平台登入後開啟時，[守護挑戰]、[植物圖鑑]、[SDGs配對] 的學習紀錄交由平台寫入資料庫
+    var platformStudentLoggedIn = false, learningRestored = false;
+    function learningSnapshot() {
+      return {
+        quiz_passed: Object.keys(quizAnswered).filter(function(k) { return quizAnswered[k]; }),
+        quiz_total: forestQuizzes.length,
+        plant_checked: Object.keys(checkedPlants).filter(function(k) { return checkedPlants[k]; }),
+        plant_total: plantCardsData.length,
+        sdg_matched: Object.keys(matchedSdgIds).filter(function(k) { return matchedSdgIds[k]; }),
+        sdg_total: sdgPairsData.length
+      };
+    }
+    function reportLearning(module, itemId, itemName, action, detail) {
+      if (!platformStudentLoggedIn || window.parent === window) return;
+      try {
+        window.parent.postMessage({
+          type: 'sdgs-forest-observer:learning',
+          event: { module: module, item_id: String(itemId), item_name: itemName || '', action: action, detail: detail || '' },
+          snapshot: learningSnapshot()
+        }, '*');
+      } catch (e) {}
+    }
+    function restoreLearningProgress(progress) {
+      if (learningRestored) return;
+      if (document.readyState !== 'complete') {  // 等頁面初始化（window.onload）完成後再還原，避免被重設
+        window.addEventListener('load', function() { setTimeout(function() { restoreLearningProgress(progress); }, 0); });
+        return;
+      }
+      learningRestored = true;
+      var hasLocal = Object.keys(quizAnswered).length || Object.keys(checkedPlants).some(function(k) { return checkedPlants[k]; }) || matchedSdgCount;
+      if (hasLocal) return;  // 這次已經開始作答，就不覆蓋
+      try {
+        (progress.quiz_passed || []).forEach(function(idx) { if (forestQuizzes[Number(idx)]) quizAnswered[Number(idx)] = true; });
+        (progress.plant_checked || []).forEach(function(id) { if (plantCardsData.some(function(p) { return p.id === id; })) checkedPlants[id] = true; });
+        (progress.sdg_matched || []).forEach(function(id) { if (sdgPairsData.some(function(p) { return p.id === id; })) matchedSdgIds[id] = true; });
+        matchedSdgCount = Object.keys(matchedSdgIds).length;
+        renderPlantCards();
+        renderSdgGame();
+        renderQuiz();
+        updateGlobalProgress();
+      } catch (e) {}
+    }
     var centerViewIds = ['view-3d', 'view-firefly', 'view-challenge', 'view-plants', 'view-sdgs', 'view-worksheet'];
 
     function updateGlobalProgress() {
@@ -1714,6 +1757,7 @@
             playSound(checkedPlants[p.id] ? 'success' : 'click');
             updateGlobalProgress();
             renderPlantCards();
+            reportLearning('plant', p.id, p.name, checkedPlants[p.id] ? 'check' : 'uncheck', p.role);
           });
           container.appendChild(card);
         })(plantCardsData[i]);
@@ -1840,8 +1884,10 @@
 
     function resetForestQuiz() {
       playSound('click');
+      var hadQuizProgress = Object.keys(quizAnswered).length > 0;
       quizAnswered = {}; currentQuizIdx = 0; isQuizReviewMode = false;
       updateGlobalProgress();
+      if (hadQuizProgress) reportLearning('quiz', 'all', '重新挑戰', 'reset');
       document.getElementById('quiz-complete-box').style.display = 'none';
       document.getElementById('forest-quiz-box').style.display = 'block';
       renderQuiz();
@@ -1880,8 +1926,10 @@
             fbBox.style.display = 'block';
             if (opt.correct) {
               playSound('success');
+              var firstPass = !quizAnswered[currentQuizIdx];
               quizAnswered[currentQuizIdx] = true;
               updateGlobalProgress();
+              if (firstPass) reportLearning('quiz', currentQuizIdx, qObj.shortTitle || ('第 ' + (currentQuizIdx + 1) + ' 關'), 'pass', opt.text);
               var solved = Object.keys(quizAnswered).length;
               updateQuizStagePills();
               fbBox.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/30 border border-emerald-400 text-emerald-100';
@@ -1893,6 +1941,7 @@
               }
             } else {
               playSound('error');
+              reportLearning('quiz', currentQuizIdx, qObj.shortTitle || ('第 ' + (currentQuizIdx + 1) + ' 關'), 'wrong', opt.text);
               fbBox.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/30 border border-rose-400 text-rose-100';
               fbBox.textContent = '💡 ' + opt.exp;
             }
@@ -1964,13 +2013,21 @@
         b.textContent = ri.targetDesc;
         if (!m) b.addEventListener('click', function() {
           if (!selectedSdgLeft) { playSound('error'); return; }
-          if (selectedSdgLeft === ri.id) { matchedSdgIds[ri.id] = true; matchedSdgCount++; selectedSdgLeft = null; playSound('success'); renderSdgGame(); updateGlobalProgress(); }
-          else { playSound('error'); }
+          if (selectedSdgLeft === ri.id) { matchedSdgIds[ri.id] = true; matchedSdgCount++; selectedSdgLeft = null; playSound('success'); renderSdgGame(); updateGlobalProgress(); reportLearning('sdg', ri.id, ri.code, 'match', ri.targetDesc); }
+          else {
+            var pickedSdg = sdgPairsData.filter(function(x) { return x.id === selectedSdgLeft; })[0];
+            playSound('error');
+            reportLearning('sdg', selectedSdgLeft, pickedSdg ? pickedSdg.code : selectedSdgLeft, 'wrong', ri.targetDesc);
+          }
         });
         rc.appendChild(b);
       });
     }
-    document.getElementById('btn-reset-sdg-game').addEventListener('click', initSdgGame);
+    document.getElementById('btn-reset-sdg-game').addEventListener('click', function() {
+      var hadSdgProgress = matchedSdgCount > 0;
+      initSdgGame();
+      if (hadSdgProgress) reportLearning('sdg', 'all', '重新配對', 'reset');
+    });
 
     var stationsData = [
       { id: 0, name: '0 入口草坪', sky: 9, overhead: '開闊天空', underfoot: '草皮、五節芒' },
@@ -2003,6 +2060,7 @@
       document.getElementById('obs-level-3').value = '支持原生山茶復育、減少夜間光害並參與公民科學長期監測。';
       plantCardsData.forEach(function(p) { checkedPlants[p.id] = true; });
       updateGlobalProgress(); renderPlantCards();
+      reportLearning('plant', 'all', '載入範例（12 種植物全部打勾）', 'demo_fill');
     });
 
     function openSummaryCertificateModal(requireFields) {
@@ -2101,10 +2159,13 @@
       if (!/^https:\/\/sdgs-action-platform[\w-]*\.vercel\.app$/.test(event.origin)) return;
       var data = event.data || {};
       if (data.type !== 'sdgs-platform:user' || !data.name) return;
+      platformStudentLoggedIn = true;
       var nameInput = document.getElementById('ws-student-name');
-      if (nameInput.dataset.userEdited === '1') return;
-      nameInput.value = String(data.name).slice(0, 50);
-      nameInput.style.borderColor = '#e2e8f0';
+      if (nameInput.dataset.userEdited !== '1') {
+        nameInput.value = String(data.name).slice(0, 50);
+        nameInput.style.borderColor = '#e2e8f0';
+      }
+      if (data.progress) restoreLearningProgress(data.progress);
     });
     if (window.parent !== window) {
       window.parent.postMessage({ type: 'sdgs-forest-observer:ready' }, '*');
