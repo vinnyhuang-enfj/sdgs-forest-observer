@@ -235,7 +235,6 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">森林生態觀察儀</h1>
-            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🌿 SDGs 陸域生命 × 步雲逵實察</span>
           </div>
         </div>
 
@@ -253,6 +252,7 @@
             <button type="button" class="center-mode-btn" data-view="view-plants">🌿 植物圖鑑 (<span id="top-plant-badge">0/12</span>)</button>
             <button type="button" class="center-mode-btn" data-view="view-sdgs">🏆 SDGs配對 (<span id="top-sdg-badge">0/5</span>)</button>
             <button type="button" class="center-mode-btn" data-view="view-worksheet">📋 實地觀察單</button>
+            <button type="button" class="center-mode-btn" data-view="view-video">🎬 活動影音</button>
           </div>
         </div>
       </div>
@@ -877,6 +877,26 @@
           </div>
         </div>
 
+
+        <!-- ------------------------------------------------------------------
+             視圖 7：活動影音（嵌入 YouTube 影片）
+             ------------------------------------------------------------------ -->
+        <div id="view-video" class="animate-fade-in space-y-4" style="display: none;">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h2 class="text-base font-black text-slate-900">🎬 活動影音</h2>
+              <p class="text-xs text-slate-500 mt-0.5">步雲逵森林生態實察活動紀錄影片</p>
+            </div>
+            <a href="https://www.youtube.com/watch?v=bJrHzPvy1mw" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">在 YouTube 開啟 ↗</a>
+          </div>
+          <div class="relative w-full mx-auto overflow-hidden rounded-2xl bg-slate-900 shadow-sm" style="aspect-ratio: 16 / 9; max-width: max(560px, calc((100vh - 300px) * 16 / 9));">
+            <iframe id="activity-video-frame" class="absolute inset-0 w-full h-full" src="about:blank"
+                    data-src="https://www.youtube.com/embed/bJrHzPvy1mw?rel=0"
+                    title="森林生態觀察儀｜活動影音" frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          </div>
+        </div>
       </section>
 
     </div>
@@ -1024,7 +1044,7 @@
         updateGlobalProgress();
       } catch (e) {}
     }
-    var centerViewIds = ['view-3d', 'view-firefly', 'view-challenge', 'view-plants', 'view-sdgs', 'view-worksheet'];
+    var centerViewIds = ['view-3d', 'view-firefly', 'view-challenge', 'view-plants', 'view-sdgs', 'view-worksheet', 'view-video'];
 
     function updateGlobalProgress() {
       var plantCount = Object.keys(checkedPlants).filter(function(k) { return checkedPlants[k]; }).length;
@@ -1067,6 +1087,15 @@
       }
       if (is3D) setTimeout(resizeForest3D, 50);
       if (viewId === 'view-firefly') setTimeout(resizeFireflyCanvas, 50);
+      // 活動影音：切進來才載入影片，切到其他分頁就停止播放
+      var videoFrame = document.getElementById('activity-video-frame');
+      if (videoFrame) {
+        if (viewId === 'view-video') {
+          if (videoFrame.getAttribute('src') === 'about:blank') videoFrame.setAttribute('src', videoFrame.getAttribute('data-src'));
+        } else if (videoFrame.getAttribute('src') !== 'about:blank') {
+          videoFrame.setAttribute('src', 'about:blank');
+        }
+      }
     }
 
     var viewSwitchBtns = document.querySelectorAll('.center-mode-btn, .js-nav-shortcut');
