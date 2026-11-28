@@ -1106,7 +1106,9 @@
       var dlg = document.getElementById('lightbox-dialog');
       if (dlg) {
         // 視窗高度不超過畫面，寬度加寬；內容超出時在視窗內捲動
-        dlg.className = isWide
+        dlg.className = isWide === 'guide'
+          ? 'lightbox-dialog bg-white rounded-3xl max-w-[1240px] w-full shadow-2xl border border-emerald-200 relative animate-fade-in'
+          : isWide
           ? 'lightbox-dialog bg-white rounded-3xl max-w-5xl w-full shadow-2xl border border-emerald-200 relative animate-fade-in'
           : 'lightbox-dialog bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-emerald-100 relative animate-fade-in';
       }
@@ -1157,7 +1159,7 @@
             '</ul>' +
           '</div>' +
         '</div>',
-        true
+        'guide'
       );
     }
 
