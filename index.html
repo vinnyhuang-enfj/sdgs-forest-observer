@@ -889,12 +889,65 @@
             </div>
             <a href="https://www.youtube.com/watch?v=bJrHzPvy1mw" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">在 YouTube 開啟 ↗</a>
           </div>
-          <div class="relative w-full mx-auto overflow-hidden rounded-2xl bg-slate-900 shadow-sm" style="aspect-ratio: 16 / 9; max-width: max(560px, calc((100vh - 300px) * 16 / 9));">
-            <iframe id="activity-video-frame" class="absolute inset-0 w-full h-full" src="about:blank"
-                    data-src="https://www.youtube.com/embed/bJrHzPvy1mw?rel=0"
-                    title="森林生態觀察儀｜活動影音" frameborder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左：影片（捲動文章時固定在上方） -->
+            <div class="lg:col-span-6 lg:sticky lg:top-4 space-y-3">
+              <div class="relative w-full overflow-hidden rounded-2xl bg-slate-900 shadow-md ring-1 ring-emerald-900/10" style="aspect-ratio: 16 / 9;">
+                <iframe id="activity-video-frame" class="absolute inset-0 w-full h-full" src="about:blank"
+                        data-src="https://www.youtube.com/embed/bJrHzPvy1mw?rel=0"
+                        title="走入森林，讀懂生命的層次｜活動影音" frameborder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">📍 佛光大學步雲逵步道</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">📅 11 月 3 日</span>
+                <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">👥 全臺近 70 位學員</span>
+              </div>
+            </div>
+
+            <!-- 右：活動報導 -->
+            <article class="lg:col-span-6 rounded-2xl border border-emerald-100 bg-gradient-to-b from-[#F6FBF8] to-white p-5 sm:p-6 space-y-4 text-[13.5px] leading-7 text-slate-700">
+              <header class="space-y-1 pb-3 border-b border-emerald-100">
+                <h3 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">🌿 走入森林，讀懂生命的層次</h3>
+                <p class="text-sm font-bold text-emerald-700">——一場跨越時間的森林覺醒之旅</p>
+              </header>
+
+              <blockquote class="px-4 py-3 rounded-xl bg-emerald-700 text-white font-bold leading-7 shadow-sm">
+                一座森林，需要多少年的時間，才能成為萬物共生的家？
+              </blockquote>
+
+              <p>11月3日，來自全臺各地近70位學員，走進佛光大學「步雲逵」步道，展開一場特別的森林覺醒之旅。</p>
+              <p>這是由<strong class="text-slate-900">綠色公益基金會</strong>參與推動的「佛光永續學院自然永續培訓」，結合佛光大學「健康一體與永續治理」課程，將七週的課堂學習帶入真實的森林生態系。</p>
+
+              <h4 class="pt-1 text-base font-black text-emerald-800">🌱 每前進一站，彷彿走過森林十年的歲月。</h4>
+              <p>從森林演替、自然復育，到生物多樣性與螢火蟲棲地的觀察，學員親身感受生命如何在時間中逐漸累積，又如何透過彼此依存，形成豐富而有韌性的生態系。</p>
+
+              <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
+                <p>這片森林，也承載著一段深遠的因緣。</p>
+                <p><span class="inline-block px-2 rounded-md bg-amber-200/80 text-amber-950 font-black mr-1">1993年</span>星雲大師籌設佛光大學時，特別保留下這片山林。三十多年後，昔日留下的自然空間，如今成為一座讓人學習生命、理解生態的森林教室。</p>
+                <p>一條人們行走的步道，隨著歲月流轉，也成為無數生命共同棲息的家園。</p>
+                <p class="font-bold text-amber-950">這正是人間佛教「同體共生」精神，在大自然中最生動的展現。</p>
+              </div>
+
+              <h4 class="pt-1 text-base font-black text-emerald-800">🌏 森林覺醒，從看見生命開始。</h4>
+              <p>我們期待每一位走進森林的人，都能將這份對自然的理解與感動，帶回日常生活，讓環境關懷逐漸化為具體行動。</p>
+              <p>當更多人願意認識一片森林、守護一方土地，永續的種子，也就在心中悄悄萌芽。</p>
+
+              <div class="rounded-xl bg-slate-900 text-white p-4 flex flex-wrap items-center justify-between gap-3">
+                <p class="font-bold leading-6">🎬 邀請您透過影片，與我們一起走進森林，讀懂生命的層次。</p>
+                <a href="https://youtu.be/bJrHzPvy1mw" target="_blank" rel="noopener" class="shrink-0 px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-black hover:bg-emerald-50">youtu.be/bJrHzPvy1mw ↗</a>
+              </div>
+
+              <p class="text-slate-600">特別感謝佛光大學及所有參與課程的師長、學員與工作夥伴，共同成就這場充滿生命教育意義的自然踏訪。</p>
+
+              <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 pt-3 border-t border-emerald-100 text-xs leading-6">
+                <dt class="font-black text-slate-800">📽️ 影片編製</dt><dd>黃雅筠</dd>
+                <dt class="font-black text-slate-800">🎵 音樂創作</dt><dd>黃雅筠 × AI 協作</dd>
+                <dt class="font-black text-slate-800">📝 文字報導</dt><dd>人間社 廖麗珠</dd>
+                <dt class="font-black text-slate-800">🖼️ 媒體素材</dt><dd>黃雅筠、王瑋澤及所有學員們集體創作</dd>
+              </dl>
+            </article>
           </div>
         </div>
       </section>
