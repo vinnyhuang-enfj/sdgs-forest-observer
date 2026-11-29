@@ -201,6 +201,10 @@
         justify-content: space-between;
       }
     }
+    .forest-back-btn { display: inline-flex; align-items: center; border: 0; background: #157a3b; color: #fff;
+      font-weight: 700; font-size: 15px; line-height: 1.6; padding: 9px 16px; border-radius: 12px; cursor: pointer; }
+    .forest-back-btn:hover { background: #0f5f2d; }
+    .forest-back-btn:focus-visible { outline: 3px solid rgba(21, 122, 59, .35); outline-offset: 2px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -212,47 +216,48 @@
 
     <!-- 【紅框頂部】工具橫幅卡 (已移除藍框文字，僅保留紅框工作區核心介面) -->
     <section class="panel-card p-4 sm:p-5">
-      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" id="btn-back-toolbox-info" class="text-xs font-bold text-fg-green hover:underline flex items-center gap-1">
-          ← 返回智慧工具箱
-        </button>
-        <div class="flex items-center gap-2">
-          <button id="btn-sound-toggle" type="button" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1 transition">
-            <span id="sound-icon">🔊</span>
-            <span id="sound-label">音效開啟</span>
-          </button>
-          <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
-            🌱 探索 <span id="global-progress-badge" class="font-black">0%</span>
-          </span>
-        </div>
-      </div>
-
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <!-- 左側：綠色圓角圖示 + 「森林生態觀察儀」標題 + 膠囊標籤 -->
-        <div class="flex items-center gap-3.5">
+      <div class="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+        <!-- 左側：綠色圓角圖示 + 標題 + 灰色補充說明（比照蔬食餐廳情報站） -->
+        <div class="flex items-start gap-3.5">
           <div class="w-12 h-12 rounded-2xl bg-fg-green text-white flex items-center justify-center text-2xl shrink-0 shadow-sm">
             🌲
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div>
             <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">森林生態觀察儀</h1>
+            <p class="text-[13px] text-slate-500 mt-0.5">探索森林垂直分層，完成挑戰與實地觀察。</p>
           </div>
         </div>
 
-        <!-- 右側：心法與導讀按鈕 + 主舞台模組切換器 -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button type="button" id="btn-course-guide-lightbox" class="px-3.5 py-2 rounded-xl bg-fg-green hover:bg-fg-greenHover text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-            <span>📖</span>
-            <span>課程心法與導讀</span>
-          </button>
+        <!-- 右側：音效／探索進度 + 返回智慧工具箱，下方為心法與導讀按鈕與主舞台模組切換器 -->
+        <div class="flex flex-col gap-3 xl:flex-1 xl:min-w-0 xl:max-w-max">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="btn-sound-toggle" type="button" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1 transition">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-label">音效開啟</span>
+              </button>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                🌱 探索 <span id="global-progress-badge" class="font-black">0%</span>
+              </span>
+            </div>
+            <button type="button" id="btn-back-toolbox-info" class="forest-back-btn ml-auto">← 返回智慧工具箱</button>
+          </div>
 
-          <div class="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 gap-1">
-            <button type="button" class="center-mode-btn active-mode" data-view="view-3d">🧊 森林垂直分層</button>
-            <button type="button" class="center-mode-btn" data-view="view-firefly">✨ 螢火蟲與森众茶</button>
-            <button type="button" class="center-mode-btn" data-view="view-challenge">🛡️ 守護挑戰 (<span id="top-quiz-badge">0/3</span>)</button>
-            <button type="button" class="center-mode-btn" data-view="view-plants">🌿 植物圖鑑 (<span id="top-plant-badge">0/12</span>)</button>
-            <button type="button" class="center-mode-btn" data-view="view-sdgs">🏆 SDGs配對 (<span id="top-sdg-badge">0/5</span>)</button>
-            <button type="button" class="center-mode-btn" data-view="view-worksheet">📋 實地觀察單</button>
-            <button type="button" class="center-mode-btn" data-view="view-video">🎬 活動影音</button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" id="btn-course-guide-lightbox" class="px-3.5 py-2 rounded-xl bg-fg-green hover:bg-fg-greenHover text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <span>📖</span>
+              <span>課程心法與導讀</span>
+            </button>
+
+            <div class="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 gap-1">
+              <button type="button" class="center-mode-btn active-mode" data-view="view-3d">🧊 森林垂直分層</button>
+              <button type="button" class="center-mode-btn" data-view="view-firefly">✨ 螢火蟲與森众茶</button>
+              <button type="button" class="center-mode-btn" data-view="view-challenge">🛡️ 守護挑戰 (<span id="top-quiz-badge">0/3</span>)</button>
+              <button type="button" class="center-mode-btn" data-view="view-plants">🌿 植物圖鑑 (<span id="top-plant-badge">0/12</span>)</button>
+              <button type="button" class="center-mode-btn" data-view="view-sdgs">🏆 SDGs配對 (<span id="top-sdg-badge">0/5</span>)</button>
+              <button type="button" class="center-mode-btn" data-view="view-worksheet">📋 實地觀察單</button>
+              <button type="button" class="center-mode-btn" data-view="view-video">🎬 活動影音</button>
+            </div>
           </div>
         </div>
       </div>
