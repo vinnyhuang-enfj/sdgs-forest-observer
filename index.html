@@ -835,7 +835,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
               <h2 class="text-base sm:text-lg font-black text-slate-900">📋 實地觀察單</h2>
-              <p class="text-xs text-slate-500">舉起手看天空還剩幾成 (0–10)；低頭看腳下是誰</p>
+              <p class="text-xs text-slate-500">舉起手看天空還剩幾成 (0–10)；低頭看腳下是誰 · <span class="text-rose-600 font-bold">每個欄位都要填寫，且探索 ≥ 60% 才能送出成果證書</span></p>
             </div>
             <div class="flex gap-1.5">
               <button type="button" id="btn-autofill-demo" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">✨ 載入範例</button>
@@ -858,7 +858,7 @@
             </div>
           </div>
           <div id="ws-required-error" class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold" style="display: none;">
-            ⚠️ 請先填寫必填欄位：「學員姓名 *」與「觀察日期 *」，再產出實察成果證書！
+            ⚠️ 實地觀察單的每個欄位都要填寫，且探索進度需達 60%，才能送出成果證書。
           </div>
           <div class="flex gap-2">
             <button type="button" id="btn-group-1" class="flex-1 py-1.5 px-2 rounded-xl bg-fg-green text-white text-xs font-bold">☑ 第一組 (0→4)</button>
@@ -868,7 +868,7 @@
           <div id="stations-table-body" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
 
           <div class="space-y-2 pt-2 border-t border-slate-100">
-            <div class="text-xs font-black text-slate-800">三層次觀察筆記：</div>
+            <div class="text-xs font-black text-slate-800">三層次觀察筆記 <span class="text-rose-600">*</span>（每一格都要填寫）：</div>
             <textarea id="obs-level-1" rows="2" class="w-full p-2.5 rounded-xl border border-slate-200 text-xs" placeholder="① 我看見了什麼（寫下讓你停下腳步的現象）"></textarea>
             <textarea id="obs-level-2" rows="2" class="w-full p-2.5 rounded-xl border border-slate-200 text-xs" placeholder="② 它跟什麼有關（與水、土、光、動物的關聯）"></textarea>
             <textarea id="obs-level-3" rows="2" class="w-full p-2.5 rounded-xl border border-slate-200 text-xs" placeholder="③ 這跟我有什麼關係（我能為森林做什麼）"></textarea>
@@ -1054,16 +1054,29 @@
     var checkedPlants = {};
     var matchedSdgCount = 0;
     var quizAnswered = {};
+    function quizSolvedCount() {
+      return forestQuizzes.filter(function(q) { return quizAnswered[q.id]; }).length;
+    }
+    function plantCheckedCount() {
+      return plantCardsData.filter(function(p) { return checkedPlants[p.id]; }).length;
+    }
+    // 探索進度：守護挑戰答對題數 + 植物圖鑑打勾數 + SDGs 配對組數
+    function explorationPercent() {
+      var totalItems = forestQuizzes.length + plantCardsData.length + sdgPairsData.length;
+      var done = quizSolvedCount() + plantCheckedCount() + matchedSdgCount;
+      return totalItems ? Math.min(100, Math.round((done / totalItems) * 100)) : 0;
+    }
+    var CERTIFICATE_MIN_PERCENT = 60;
 
     // 學員從佛光永續學院平台登入後開啟時，[守護挑戰]、[植物圖鑑]、[SDGs配對] 的學習紀錄交由平台寫入資料庫
     var platformStudentLoggedIn = false, learningRestored = false;
     function learningSnapshot() {
       return {
-        quiz_passed: Object.keys(quizAnswered).filter(function(k) { return quizAnswered[k]; }),
+        quiz_passed: forestQuizzes.filter(function(q) { return quizAnswered[q.id]; }).map(function(q) { return q.id; }),
         quiz_total: forestQuizzes.length,
-        plant_checked: Object.keys(checkedPlants).filter(function(k) { return checkedPlants[k]; }),
+        plant_checked: plantCardsData.filter(function(p) { return checkedPlants[p.id]; }).map(function(p) { return p.id; }),
         plant_total: plantCardsData.length,
-        sdg_matched: Object.keys(matchedSdgIds).filter(function(k) { return matchedSdgIds[k]; }),
+        sdg_matched: sdgPairsData.filter(function(p) { return matchedSdgIds[p.id]; }).map(function(p) { return p.id; }),
         sdg_total: sdgPairsData.length
       };
     }
@@ -1084,10 +1097,14 @@
         return;
       }
       learningRestored = true;
-      var hasLocal = Object.keys(quizAnswered).length || Object.keys(checkedPlants).some(function(k) { return checkedPlants[k]; }) || matchedSdgCount;
+      var hasLocal = quizSolvedCount() || Object.keys(checkedPlants).some(function(k) { return checkedPlants[k]; }) || matchedSdgCount;
       if (hasLocal) return;  // 這次已經開始作答，就不覆蓋
       try {
-        (progress.quiz_passed || []).forEach(function(idx) { if (forestQuizzes[Number(idx)]) quizAnswered[Number(idx)] = true; });
+        (progress.quiz_passed || []).forEach(function(key) {
+          var hit = forestQuizzes.filter(function(q) { return q.id === String(key); })[0];
+          if (!hit && /^\d+$/.test(String(key))) hit = forestQuizzes[Number(key)];  // 舊紀錄以題目順序記錄
+          if (hit) quizAnswered[hit.id] = true;
+        });
         (progress.plant_checked || []).forEach(function(id) { if (plantCardsData.some(function(p) { return p.id === id; })) checkedPlants[id] = true; });
         (progress.sdg_matched || []).forEach(function(id) { if (sdgPairsData.some(function(p) { return p.id === id; })) matchedSdgIds[id] = true; });
         matchedSdgCount = Object.keys(matchedSdgIds).length;
@@ -1100,12 +1117,9 @@
     var centerViewIds = ['view-3d', 'view-firefly', 'view-challenge', 'view-plants', 'view-sdgs', 'view-worksheet', 'view-video'];
 
     function updateGlobalProgress() {
-      var plantCount = Object.keys(checkedPlants).filter(function(k) { return checkedPlants[k]; }).length;
+      var plantCount = plantCheckedCount();
       var totalPlants = plantCardsData.length;
-      var quizCount = Object.keys(quizAnswered).length;
-      var totalItems = forestQuizzes.length + totalPlants + sdgPairsData.length;
-      var completedItems = quizCount + plantCount + matchedSdgCount;
-      var total = totalItems ? Math.min(100, Math.round((completedItems / totalItems) * 100)) : 0;
+      var total = explorationPercent();
       document.getElementById('global-progress-badge').textContent = total + '%';
       document.getElementById('top-plant-badge').textContent = plantCount + '/' + totalPlants;
       var pPill = document.getElementById('plant-checked-pill');
@@ -1887,7 +1901,7 @@
 
     document.getElementById('btn-copy-plant-list').addEventListener('click', function() {
       playSound('success');
-      var txt = '【森林生態觀察儀｜步雲逵 12 種植物觀察清單】\n' + plantCardsData.map(function(p) {
+      var txt = '【森林生態觀察儀｜步雲逵 ' + plantCardsData.length + ' 種植物觀察清單】\n' + plantCardsData.map(function(p) {
         return (checkedPlants[p.id] ? '☑ ' : '☐ ') + p.name + '（' + p.role + '）';
       }).join('\n');
       try {
@@ -1903,6 +1917,7 @@
     // --------------------------------------------------------------------------
     var forestQuizzes = [
       {
+        id: 'q1',
         shortTitle: '1. 外來種',
         q: 'Q1. 受干擾林緣出現快速攀爬遮蔽陽光的「小花蔓澤蘭」，移除時應注意什麼？',
         options: [
@@ -1912,6 +1927,7 @@
         ]
       },
       {
+        id: 'q2',
         shortTitle: '2. 落葉網',
         q: 'Q2. 為什麼把步道兩側林床落葉全部清掃乾淨，反而會傷害螢火蟲族群？',
         options: [
@@ -1920,6 +1936,7 @@
         ]
       },
       {
+        id: 'q3',
         shortTitle: '3. 長監測',
         q: 'Q3. 步雲逵螢火蟲累積紀錄由 8 種增至 14 種，生態解讀上應保持什麼態度？',
         options: [
@@ -1932,7 +1949,7 @@
 
     function syncQuizCountsUI() {
       var totalQ = forestQuizzes.length;
-      var solved = Object.keys(quizAnswered).length;
+      var solved = quizSolvedCount();
       var topBadge = document.getElementById('top-quiz-badge');
       var headQuizBadge = document.getElementById('heading-quiz-badge');
       var sopPill = document.getElementById('sop-progress-pill');
@@ -1959,7 +1976,7 @@
 
       for (var i = 0; i < totalQ; i++) {
         (function(idx) {
-          var passed = !!quizAnswered[idx];
+          var passed = !!quizAnswered[forestQuizzes[idx].id];
           var label = forestQuizzes[idx].shortTitle || ('第 ' + (idx + 1) + ' 關');
           var btn = document.createElement('button');
           btn.type = 'button';
@@ -1991,7 +2008,7 @@
 
     function resetForestQuiz() {
       playSound('click');
-      var hadQuizProgress = Object.keys(quizAnswered).length > 0;
+      var hadQuizProgress = quizSolvedCount() > 0;
       quizAnswered = {}; currentQuizIdx = 0; isQuizReviewMode = false;
       updateGlobalProgress();
       if (hadQuizProgress) reportLearning('quiz', 'all', '重新挑戰', 'reset');
@@ -2010,7 +2027,7 @@
       var fbBox = document.getElementById('quiz-feedback-msg');
       optContainer.innerHTML = '';
 
-      var alreadyPassed = !!quizAnswered[currentQuizIdx];
+      var alreadyPassed = !!quizAnswered[qObj.id];
       if (alreadyPassed) {
         fbBox.style.display = 'block';
         fbBox.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/30 border border-emerald-400 text-emerald-100';
@@ -2033,22 +2050,22 @@
             fbBox.style.display = 'block';
             if (opt.correct) {
               playSound('success');
-              var firstPass = !quizAnswered[currentQuizIdx];
-              quizAnswered[currentQuizIdx] = true;
+              var firstPass = !quizAnswered[qObj.id];
+              quizAnswered[qObj.id] = true;
               updateGlobalProgress();
-              if (firstPass) reportLearning('quiz', currentQuizIdx, qObj.shortTitle || ('第 ' + (currentQuizIdx + 1) + ' 關'), 'pass', opt.text);
-              var solved = Object.keys(quizAnswered).length;
+              if (firstPass) reportLearning('quiz', qObj.id, qObj.shortTitle || ('第 ' + (currentQuizIdx + 1) + ' 關'), 'pass', opt.text);
+              var solved = quizSolvedCount();
               updateQuizStagePills();
               fbBox.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/30 border border-emerald-400 text-emerald-100';
               if (solved === totalQ && !isQuizReviewMode) {
                 fbBox.innerHTML = '<div>🎉 ' + opt.exp + '</div><div class="mt-1.5 text-amber-300 font-black">🏆 ' + totalQ + ' 關全數過關！正在進入挑戰完成畫面...</div>';
-                setTimeout(function() { if (Object.keys(quizAnswered).length === totalQ && !isQuizReviewMode) showQuizCompleteScreen(); }, 1000);
+                setTimeout(function() { if (quizSolvedCount() === totalQ && !isQuizReviewMode) showQuizCompleteScreen(); }, 1000);
               } else {
                 fbBox.textContent = '🎉 ' + opt.exp;
               }
             } else {
               playSound('error');
-              reportLearning('quiz', currentQuizIdx, qObj.shortTitle || ('第 ' + (currentQuizIdx + 1) + ' 關'), 'wrong', opt.text);
+              reportLearning('quiz', qObj.id, qObj.shortTitle || ('第 ' + (currentQuizIdx + 1) + ' 關'), 'wrong', opt.text);
               fbBox.className = 'mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/30 border border-rose-400 text-rose-100';
               fbBox.textContent = '💡 ' + opt.exp;
             }
@@ -2071,7 +2088,7 @@
     document.getElementById('btn-next-quiz').addEventListener('click', function() {
       playSound('click');
       var totalQ = forestQuizzes.length;
-      if (Object.keys(quizAnswered).length === totalQ && document.getElementById('quiz-complete-box').style.display === 'none' && currentQuizIdx === totalQ - 1) {
+      if (quizSolvedCount() === totalQ && document.getElementById('quiz-complete-box').style.display === 'none' && currentQuizIdx === totalQ - 1) {
         showQuizCompleteScreen();
         return;
       }
@@ -2169,8 +2186,56 @@
       document.getElementById('obs-level-3').value = '支持原生山茶復育、減少夜間光害並參與公民科學長期監測。';
       plantCardsData.forEach(function(p) { checkedPlants[p.id] = true; });
       updateGlobalProgress(); renderPlantCards();
-      reportLearning('plant', 'all', '載入範例（12 種植物全部打勾）', 'demo_fill');
+      reportLearning('plant', 'all', '載入範例（' + plantCardsData.length + ' 種植物全部打勾）', 'demo_fill');
     });
+
+    // 佛光永續學院後台維護的題型（守護挑戰／植物圖鑑／SDGs配對）：由平台外框傳入後取代內建題目
+    var builtinPlantImages = {};
+    plantCardsData.forEach(function(p) { builtinPlantImages[p.id] = p.img; });
+    var PLANT_PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="16" fill="#e7f6ec"/>' +
+      '<text x="60" y="76" font-size="54" text-anchor="middle">🌿</text></svg>');
+    var platformContentApplied = false, platformContentKey = '';
+    function applyPlatformContent(content) {
+      if (!content) return;
+      var key = JSON.stringify(content);
+      if (key === platformContentKey) return;  // 同一份題型重複送達時不重設畫面
+      platformContentKey = key;
+      var quizzes = (content.quizzes || []).filter(function(q) {
+        return q && q.id && q.q && q.options && q.options.length >= 2 && q.options.filter(function(o) { return o.correct; }).length === 1;
+      });
+      var plants = (content.plants || []).filter(function(p) { return p && p.id && p.name; });
+      var sdgs = (content.sdgs || []).filter(function(x) { return x && x.id && x.code && x.targetDesc; });
+      if (!quizzes.length || !plants.length || !sdgs.length) return;  // 資料不完整時維持內建題目
+      forestQuizzes = quizzes.map(function(q, i) {
+        return { id: String(q.id), shortTitle: q.shortTitle || ('第 ' + (i + 1) + ' 關'), q: q.q,
+                 options: q.options.map(function(o) { return { text: o.text, correct: !!o.correct, exp: o.exp || '' }; }) };
+      });
+      plantCardsData = plants.map(function(p) {
+        return { id: String(p.id), name: p.name, sci: p.sci || '', role: p.role || '', category: p.category || 'pioneer',
+                 desc: p.desc || '', img: p.img || builtinPlantImages[p.id] || PLANT_PLACEHOLDER };
+      });
+      sdgPairsData = sdgs.map(function(x) {
+        return { id: String(x.id), code: x.code, color: x.color || 'bg-emerald-600', targetDesc: x.targetDesc };
+      });
+      // 已移除的題目不再計入進度
+      Object.keys(quizAnswered).forEach(function(k) { if (!forestQuizzes.some(function(q) { return q.id === k; })) delete quizAnswered[k]; });
+      Object.keys(checkedPlants).forEach(function(k) { if (!plantCardsData.some(function(p) { return p.id === k; })) delete checkedPlants[k]; });
+      Object.keys(matchedSdgIds).forEach(function(k) { if (!sdgPairsData.some(function(p) { return p.id === k; })) delete matchedSdgIds[k]; });
+      matchedSdgCount = Object.keys(matchedSdgIds).length;
+      if (selectedSdgLeft && !sdgPairsData.some(function(p) { return p.id === selectedSdgLeft; })) selectedSdgLeft = null;
+      shuffledRightOrder = sdgPairsData.slice().sort(function() { return Math.random() - 0.5; });
+      currentQuizIdx = 0;
+      platformContentApplied = true;
+      if (document.readyState === 'complete') refreshContentViews();
+    }
+    function refreshContentViews() {
+      syncPlantFilterCounts();
+      renderPlantCards();
+      renderQuiz();
+      renderSdgGame();
+      updateGlobalProgress();
+    }
 
     // 按下［成果證書］時，已登入的學員把實地觀察單交給平台存進資料庫
     function reportWorksheet(name, date) {
@@ -2188,6 +2253,8 @@
             obs_seen: document.getElementById('obs-level-1').value.trim(),
             obs_related: document.getElementById('obs-level-2').value.trim(),
             obs_me: document.getElementById('obs-level-3').value.trim(),
+            obs_disappear_first: document.getElementById('obs-disappear-first').value.trim(),
+            obs_disappear_reason: document.getElementById('obs-disappear-reason').value.trim(),
             snapshot: learningSnapshot()
           }
         }, '*');
@@ -2216,6 +2283,8 @@
       if (dateEl.value || obs.some(function(el) { return el.value.trim(); })) return;  // 已經開始填寫就不覆蓋
       dateEl.value = ws.observe_date || '';
       obs[0].value = ws.obs_seen || ''; obs[1].value = ws.obs_related || ''; obs[2].value = ws.obs_me || '';
+      if (ws.obs_disappear_first) document.getElementById('obs-disappear-first').value = ws.obs_disappear_first;
+      if (ws.obs_disappear_reason) document.getElementById('obs-disappear-reason').value = ws.obs_disappear_reason;
       (ws.stations || []).forEach(function(saved) {
         var st = stationsData.filter(function(x) { return x.id === saved.id; })[0];
         if (!st) return;
@@ -2227,31 +2296,80 @@
       else renderStationsWorksheet();
     }
 
-    function openSummaryCertificateModal(requireFields) {
+    // 成果證書：實地觀察單每個欄位都要填寫，且探索進度需達 60%
+    var WS_FIELDS = [
+      { id: 'ws-student-name', label: '學員姓名' },
+      { id: 'ws-date', label: '觀察日期' },
+      { id: 'obs-level-1', label: '① 我看見了什麼' },
+      { id: 'obs-level-2', label: '② 它跟什麼有關' },
+      { id: 'obs-level-3', label: '③ 這跟我有什麼關係' },
+      { id: 'obs-disappear-first', label: '最先消失的生物' },
+      { id: 'obs-disappear-reason', label: '消失的原因' }
+    ];
+    function markField(el, bad) {
+      el.style.borderColor = bad ? '#e11d48' : '';
+      el.style.boxShadow = bad ? '0 0 0 2px rgba(225,29,72,.15)' : '';
+      if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    }
+    function worksheetMissingFields() {
+      var missing = [], firstBad = null;
+      WS_FIELDS.forEach(function(f) {
+        var el = document.getElementById(f.id);
+        var bad = !el.value.trim();
+        markField(el, bad);
+        if (bad) { missing.push(f.label); firstBad = firstBad || el; }
+      });
+      var stationBad = false;
+      document.querySelectorAll('#stations-table-body .js-overhead, #stations-table-body .js-underfoot').forEach(function(el) {
+        var bad = !el.value.trim();
+        markField(el, bad);
+        if (bad) { stationBad = true; firstBad = firstBad || el; }
+      });
+      stationsData.forEach(function(st) { if (!String(st.overhead || '').trim() || !String(st.underfoot || '').trim()) stationBad = true; });
+      if (stationBad) missing.splice(2, 0, '各測站的「頭頂」與「腳下」');
+      return { missing: missing, firstBad: firstBad };
+    }
+    function showWorksheetError(html) {
+      var errEl = document.getElementById('ws-required-error');
+      errEl.innerHTML = html;
+      errEl.style.display = 'block';
+    }
+    function openSummaryCertificateModal() {
       var nameEl = document.getElementById('ws-student-name');
       var dateEl = document.getElementById('ws-date');
       var errEl = document.getElementById('ws-required-error');
       var name = nameEl.value.trim();
       var date = dateEl.value.trim();
 
-      if (!name || !date) {
+      var check = worksheetMissingFields();
+      if (check.missing.length) {
         playSound('error');
         switchCenterView('view-worksheet');
-        if (errEl) errEl.style.display = 'block';
-        nameEl.style.borderColor = !name ? '#e11d48' : '#e2e8f0';
-        dateEl.style.borderColor = !date ? '#e11d48' : '#e2e8f0';
-        if (!name) nameEl.focus();
-        else dateEl.focus();
+        showWorksheetError('⚠️ 實地觀察單的每個欄位都要填寫，才能送出成果證書。尚未填寫：' +
+          check.missing.map(function(m) { return '「' + m + '」'; }).join('、'));
+        if (check.firstBad) check.firstBad.focus();
+        return;
+      }
+      var pct = explorationPercent();
+      if (pct < CERTIFICATE_MIN_PERCENT) {
+        playSound('error');
+        switchCenterView('view-worksheet');
+        showWorksheetError('⚠️ 探索進度目前 <strong>' + pct + '%</strong>，需達 <strong>' + CERTIFICATE_MIN_PERCENT + '%</strong> 才能送出成果證書。' +
+          '<br>請先完成更多［守護挑戰］（' + quizSolvedCount() + '/' + forestQuizzes.length + '）、［植物圖鑑］（' +
+          plantCheckedCount() + '/' + plantCardsData.length + '）或［SDGs配對］（' + matchedSdgCount + '/' + sdgPairsData.length + '）。');
+        var badge = document.getElementById('global-progress-badge');
+        if (badge && badge.parentElement) {
+          badge.parentElement.classList.add('ring-2', 'ring-rose-400');
+          setTimeout(function() { badge.parentElement.classList.remove('ring-2', 'ring-rose-400'); }, 2500);
+        }
         return;
       }
       if (errEl) errEl.style.display = 'none';
-      nameEl.style.borderColor = '#e2e8f0';
-      dateEl.style.borderColor = '#e2e8f0';
       playSound('success');
       reportWorksheet(name, date);
-      var pc = Object.keys(checkedPlants).filter(function(k) { return checkedPlants[k]; }).length;
+      var pc = plantCheckedCount();
       var totalP = plantCardsData.length;
-      var qc = Object.keys(quizAnswered).length;
+      var qc = quizSolvedCount();
       var totalQ = forestQuizzes.length;
       var sc = matchedSdgCount;
       var totalS = sdgPairsData.length;
@@ -2328,7 +2446,7 @@
       var nameInput = document.getElementById('ws-student-name');
       if (nameInput.dataset.userEdited !== '1') {
         nameInput.value = String(data.name).slice(0, 50);
-        nameInput.style.borderColor = '#e2e8f0';
+        markField(nameInput, false);
       }
       if (data.progress) restoreLearningProgress(data.progress);
       if (data.worksheet) {
@@ -2339,6 +2457,7 @@
     window.addEventListener('message', function (event) {
       if (!/^https:\/\/sdgs-action-platform[\w-]*\.vercel\.app$/.test(event.origin)) return;
       var data = event.data || {};
+      if (data.type === 'sdgs-platform:content') applyPlatformContent(data.content);
       if (data.type === 'sdgs-platform:worksheet-saved') showSaveNotice(!!data.ok, data.message || (data.ok ? '實地觀察單已儲存' : '實地觀察單儲存失敗'));
     });
     if (window.parent !== window) {
@@ -2346,18 +2465,12 @@
     }
     document.getElementById('ws-student-name').addEventListener('input', function() {
       this.dataset.userEdited = '1';
-      this.style.borderColor = this.value.trim() ? '#e2e8f0' : '#e11d48';
-      if (this.value.trim() && document.getElementById('ws-date').value.trim()) {
-        document.getElementById('ws-required-error').style.display = 'none';
-      }
     });
-    document.getElementById('ws-date').addEventListener('input', function() {
-      this.style.borderColor = this.value.trim() ? '#e2e8f0' : '#e11d48';
-      if (this.value.trim() && document.getElementById('ws-student-name').value.trim()) {
-        document.getElementById('ws-required-error').style.display = 'none';
-      }
+    document.getElementById('btn-generate-certificate').addEventListener('click', function() { openSummaryCertificateModal(); });
+    document.getElementById('view-worksheet').addEventListener('input', function(event) {
+      var el = event.target;
+      if (el && el.getAttribute('aria-invalid') === 'true' && String(el.value || '').trim()) markField(el, false);
     });
-    document.getElementById('btn-generate-certificate').addEventListener('click', openSummaryCertificateModal);
 
     window.addEventListener('resize', function() { resizeForest3D(); resizeFireflyCanvas(); });
     window.onload = function() {
