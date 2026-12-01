@@ -1202,6 +1202,8 @@
     var lightboxEl = document.getElementById('global-lightbox');
     var lightboxBody = document.getElementById('lightbox-content-body');
 
+    // Security: escape learner-typed text before inserting it into HTML.
+    function escHTML(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function openLightbox(html, isWide) {
       playSound('click');
       var dlg = document.getElementById('lightbox-dialog');
@@ -2173,9 +2175,9 @@
         var r = document.createElement('div');
         r.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs';
         r.innerHTML =
-          '<div class="flex justify-between font-black text-slate-800"><span>' + st.name + '</span><span class="text-fg-green">天空 ' + st.sky + '/10（遮蔽 ' + ((10 - st.sky) * 10) + '%）</span></div>' +
+          '<div class="flex justify-between font-black text-slate-800"><span>' + escHTML(st.name) + '</span><span class="text-fg-green">天空 ' + st.sky + '/10（遮蔽 ' + ((10 - st.sky) * 10) + '%）</span></div>' +
           '<input type="range" min="0" max="10" value="' + st.sky + '" class="js-sky-slider w-full accent-fg-green cursor-pointer" />' +
-          '<div class="grid grid-cols-2 gap-1.5"><input type="text" value="' + st.overhead + '" class="js-overhead px-2 py-1 rounded border border-slate-200 bg-white" /><input type="text" value="' + st.underfoot + '" class="js-underfoot px-2 py-1 rounded border border-slate-200 bg-white" /></div>';
+          '<div class="grid grid-cols-2 gap-1.5"><input type="text" value="' + escHTML(st.overhead) + '" class="js-overhead px-2 py-1 rounded border border-slate-200 bg-white" /><input type="text" value="' + escHTML(st.underfoot) + '" class="js-underfoot px-2 py-1 rounded border border-slate-200 bg-white" /></div>';
         r.querySelector('.js-sky-slider').addEventListener('input', function() { st.sky = parseInt(this.value, 10); renderStationsWorksheet(); });
         r.querySelector('.js-overhead').addEventListener('input', function() { st.overhead = this.value; });
         r.querySelector('.js-underfoot').addEventListener('input', function() { st.underfoot = this.value; });
@@ -2391,7 +2393,7 @@
               '<div class="text-xs font-extrabold tracking-widest text-emerald-700 uppercase">佛光永續學院</div>' +
               '<h3 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">森林生態觀察儀 — 實察成果證書</h3>' +
               '<p class="text-sm sm:text-base font-bold text-slate-700 pt-1">' +
-                '學員姓名：<span class="text-emerald-800 border-b-2 border-emerald-300 px-1.5 pb-0.5">' + name + '</span>' +
+                '學員姓名：<span class="text-emerald-800 border-b-2 border-emerald-300 px-1.5 pb-0.5">' + escHTML(name) + '</span>' +
                 ' ，觀察日期：<span class="text-emerald-800 border-b-2 border-emerald-300 px-1.5 pb-0.5">' + formattedDate + '</span>' +
               '</p>' +
             '</div>' +
